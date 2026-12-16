@@ -2,8 +2,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import '../about/about_us_screen.dart';
+
 import '../../core/app_shared.dart';
+import '../about/about_us_screen.dart';
 import '../navigation/main_navigation_shell.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -61,8 +62,8 @@ class _AuthScreenState extends State<AuthScreen> {
       );
   }
 
-  String _friendlyAuthError(FirebaseAuthException e) {
-    switch (e.code) {
+  String _friendlyAuthError(FirebaseAuthException error) {
+    switch (error.code) {
       case 'invalid-email':
         return 'Please enter a valid email address.';
       case 'user-not-found':
@@ -78,7 +79,7 @@ class _AuthScreenState extends State<AuthScreen> {
       case 'too-many-requests':
         return 'Too many attempts. Please try again later.';
       default:
-        return e.message ?? 'Authentication failed. Please try again.';
+        return error.message ?? 'Authentication failed. Please try again.';
     }
   }
 
@@ -104,7 +105,6 @@ class _AuthScreenState extends State<AuthScreen> {
         );
 
         final name = _nameController.text.trim();
-
         if (name.isNotEmpty) {
           await credential.user?.updateDisplayName(name);
         }
@@ -112,8 +112,8 @@ class _AuthScreenState extends State<AuthScreen> {
 
       if (!mounted) return;
       _openMainApp();
-    } on FirebaseAuthException catch (e) {
-      _showMessage(_friendlyAuthError(e));
+    } on FirebaseAuthException catch (error) {
+      _showMessage(_friendlyAuthError(error));
     } catch (_) {
       _showMessage('Something went wrong. Please try again.');
     } finally {
@@ -125,14 +125,13 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final googleUser = await GoogleSignIn().signIn();
+      final googleSignIn = GoogleSignIn.instance;
+      await googleSignIn.initialize();
 
-      if (googleUser == null) return;
-
-      final googleAuth = await googleUser.authentication;
+      final googleUser = await googleSignIn.authenticate();
+      final googleAuth = googleUser.authentication;
 
       final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
 
@@ -140,12 +139,10 @@ class _AuthScreenState extends State<AuthScreen> {
 
       if (!mounted) return;
       _openMainApp();
-    } on FirebaseAuthException catch (e) {
-      _showMessage(_friendlyAuthError(e));
-    } catch (_) {
-      _showMessage(
-        'Google sign-in failed. Check your Firebase and Google OAuth setup.',
-      );
+    } on FirebaseAuthException catch (error) {
+      _showMessage(_friendlyAuthError(error));
+    } catch (error) {
+      _showMessage('Google sign-in failed: $error');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -162,13 +159,10 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(
-        email: email,
-      );
-
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
       _showMessage('Password reset email sent. Check your inbox.');
-    } on FirebaseAuthException catch (e) {
-      _showMessage(_friendlyAuthError(e));
+    } on FirebaseAuthException catch (error) {
+      _showMessage(_friendlyAuthError(error));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -197,59 +191,56 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _purple,
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFB51BFA),
-              Color(0xFF8A00E8),
-              Color(0xFF6900C8),
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
-            child: Column(
-              children: [
-                _buildTopInformation(),
-
-                const SizedBox(height: 42),
-
-                Text(
-                  "DON'T JUST SCROLL. EVOLV.",
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(
-                    fontSize: 27,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    letterSpacing: -1.2,
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    'Discover skills, share what you know, and connect '
-                        'with people who help you grow.',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
-                      color: Colors.white.withOpacity(0.92),
-                      fontSize: 15,
-                      height: 1.45,
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(32),
+            child: Container(
+              color: _purple,
+              child: Column(
+                children: [
+                  _buildTopInformation(),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(14, 20, 14, 20),
+                      child: Column(
+                        children: [
+                          Text(
+                            "DON'T JUST SCROLL. EVOLV.",
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.inter(
+                              fontSize: 25,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                              letterSpacing: -1,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                            ),
+                            child: Text(
+                              'Discover skills, share what you know, and '
+                                  'connect with people who help you grow.',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.inter(
+                                color: Colors.white.withOpacity(0.92),
+                                fontSize: 14,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          _buildAuthenticationCard(),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-
-                const SizedBox(height: 62),
-
-                _buildAuthenticationCard(),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -257,62 +248,57 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  // TOP INFORMATION BANNER
-
   Widget _buildTopInformation() {
     return Container(
+      margin: const EdgeInsets.all(12),
       padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 12,
+        horizontal: 12,
+        vertical: 8,
       ),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: _black,
-          width: 2,
+          width: 1.5,
         ),
       ),
       child: Row(
         children: [
           IconButton(
+            tooltip: 'About us',
             icon: const Icon(
               Icons.info_outline,
               color: _black,
-              size: 27,
+              size: 25,
             ),
             onPressed: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const AboutUsScreen(),
+                  builder: (_) => const AboutUsScreen(),
                 ),
               );
             },
           ),
-
           const Spacer(),
-
           ElevatedButton.icon(
             onPressed: _isLoading ? null : _toggleMode,
-            icon: const Icon(
-              Icons.person_outline,
-              size: 20,
-            ),
+            icon: const Icon(Icons.person_outline, size: 19),
             label: Text(
-              _isLoginMode ? 'Start Evolving' : 'Create Account',
+              _isLoginMode ? 'Create Account' : 'Sign In',
               style: GoogleFonts.inter(
                 fontWeight: FontWeight.w800,
-                fontSize: 14,
+                fontSize: 13,
               ),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF8435E9),
+              backgroundColor: _deepPurple,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 13,
+                horizontal: 14,
+                vertical: 11,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(13),
@@ -324,28 +310,25 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  // MAIN AUTHENTICATION CARD
-
   Widget _buildAuthenticationCard() {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(26),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.13),
-            blurRadius: 25,
-            offset: const Offset(0, 10),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
       child: Column(
         children: [
           _buildWelcomeHeader(),
-
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
             child: Form(
               key: _formKey,
               child: Column(
@@ -362,9 +345,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                   ],
-
                   _buildInputField(
                     controller: _emailController,
                     hint: 'Enter your email',
@@ -372,19 +354,15 @@ class _AuthScreenState extends State<AuthScreen> {
                     keyboardType: TextInputType.emailAddress,
                     validator: (value) {
                       final email = value?.trim() ?? '';
-
                       if (email.isEmpty ||
                           !email.contains('@') ||
                           !email.contains('.')) {
                         return 'Please enter a valid email address.';
                       }
-
                       return null;
                     },
                   ),
-
-                  const SizedBox(height: 16),
-
+                  const SizedBox(height: 12),
                   _buildInputField(
                     controller: _passwordController,
                     hint: _isLoginMode
@@ -409,22 +387,17 @@ class _AuthScreenState extends State<AuthScreen> {
                       if (value == null || value.isEmpty) {
                         return 'Please enter your password.';
                       }
-
                       if (!_isLoginMode && value.length < 6) {
                         return 'Password must contain at least 6 characters.';
                       }
-
                       return null;
                     },
                   ),
-
                   if (!_isLoginMode) ...[
                     const SizedBox(height: 10),
                     _buildPasswordStrength(),
                   ],
-
-                  if (_isLoginMode) ...[
-                    const SizedBox(height: 4),
+                  if (_isLoginMode)
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
@@ -438,22 +411,13 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ),
                     ),
-                  ],
-
-                  const SizedBox(height: 22),
-
+                  const SizedBox(height: 12),
                   _buildPrimaryButton(),
-
-                  const SizedBox(height: 28),
-
+                  const SizedBox(height: 18),
                   _buildDivider(),
-
-                  const SizedBox(height: 22),
-
+                  const SizedBox(height: 16),
                   _buildSocialButtons(),
-
-                  const SizedBox(height: 26),
-
+                  const SizedBox(height: 18),
                   _buildBottomLoginText(),
                 ],
               ),
@@ -464,12 +428,10 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  // PURPLE WELCOME HEADER
-
   Widget _buildWelcomeHeader() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(28, 55, 28, 82),
+      padding: const EdgeInsets.fromLTRB(22, 28, 22, 30),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -481,7 +443,7 @@ class _AuthScreenState extends State<AuthScreen> {
           ],
         ),
         borderRadius: BorderRadius.vertical(
-          top: Radius.circular(30),
+          top: Radius.circular(26),
         ),
       ),
       child: Column(
@@ -490,23 +452,21 @@ class _AuthScreenState extends State<AuthScreen> {
           Text(
             _isLoginMode ? 'WELCOME BACK' : 'WELCOME',
             style: GoogleFonts.inter(
-              fontSize: 38,
+              fontSize: 32,
               fontWeight: FontWeight.w900,
               color: Colors.white,
-              letterSpacing: -1.6,
+              letterSpacing: -1.3,
             ),
           ),
-
-          const SizedBox(height: 12),
-
+          const SizedBox(height: 8),
           Text(
             _isLoginMode
                 ? 'Your journey continues here.\nKeep learning. Keep evolving.'
                 : 'Your feed is waiting.\nBut this time, make it count.',
             style: GoogleFonts.inter(
               color: Colors.white.withOpacity(0.95),
-              fontSize: 15,
-              height: 1.7,
+              fontSize: 14,
+              height: 1.45,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -514,8 +474,6 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
     );
   }
-
-  // INPUT FIELD
 
   Widget _buildInputField({
     required TextEditingController controller,
@@ -532,7 +490,7 @@ class _AuthScreenState extends State<AuthScreen> {
       obscureText: obscureText,
       validator: validator,
       style: GoogleFonts.inter(
-        fontSize: 15,
+        fontSize: 14,
         color: _black,
       ),
       decoration: InputDecoration(
@@ -541,41 +499,41 @@ class _AuthScreenState extends State<AuthScreen> {
         hintText: hint,
         hintStyle: GoogleFonts.inter(
           color: const Color(0xFF888895),
-          fontSize: 15,
+          fontSize: 14,
         ),
         prefixIcon: Icon(
           icon,
           color: const Color(0xFF666672),
-          size: 25,
+          size: 22,
         ),
         suffixIcon: suffix,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 22,
+          horizontal: 16,
+          vertical: 17,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(
             color: _purple,
             width: 1.5,
           ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(
             color: Colors.redAccent,
           ),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(
             color: Colors.redAccent,
           ),
@@ -584,11 +542,8 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  // PASSWORD STRENGTH INDICATOR
-
   Widget _buildPasswordStrength() {
     final password = _passwordController.text;
-
     final strength = password.isEmpty
         ? 0
         : password.length < 6
@@ -601,10 +556,8 @@ class _AuthScreenState extends State<AuthScreen> {
       children: List.generate(3, (index) {
         return Expanded(
           child: Container(
-            height: 6,
-            margin: EdgeInsets.only(
-              right: index == 2 ? 0 : 6,
-            ),
+            height: 5,
+            margin: EdgeInsets.only(right: index == 2 ? 0 : 6),
             decoration: BoxDecoration(
               color: index < strength
                   ? _purple
@@ -617,12 +570,10 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  // MAIN BUTTON
-
   Widget _buildPrimaryButton() {
     return SizedBox(
       width: double.infinity,
-      height: 58,
+      height: 52,
       child: ElevatedButton(
         onPressed: _isLoading ? null : _submitEmailAuth,
         style: ElevatedButton.styleFrom(
@@ -630,13 +581,13 @@ class _AuthScreenState extends State<AuthScreen> {
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
         child: _isLoading
             ? const SizedBox(
-          width: 23,
-          height: 23,
+          width: 22,
+          height: 22,
           child: CircularProgressIndicator(
             color: Colors.white,
             strokeWidth: 2,
@@ -648,22 +599,17 @@ class _AuthScreenState extends State<AuthScreen> {
             Text(
               _isLoginMode ? 'Login' : 'Create Account',
               style: GoogleFonts.inter(
-                fontSize: 17,
+                fontSize: 16,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(width: 12),
-            const Icon(
-              Icons.arrow_forward,
-              size: 23,
-            ),
+            const SizedBox(width: 10),
+            const Icon(Icons.arrow_forward, size: 21),
           ],
         ),
       ),
     );
   }
-
-  // DIVIDER
 
   Widget _buildDivider() {
     return Row(
@@ -675,12 +621,12 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
             'Or continue with',
             style: GoogleFonts.inter(
               color: Colors.grey.shade600,
-              fontSize: 14,
+              fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -695,23 +641,21 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  // GOOGLE AND EMAIL OPTIONS
-
   Widget _buildSocialButtons() {
     return Row(
       children: [
         Expanded(
           child: SizedBox(
-            height: 78,
+            height: 68,
             child: OutlinedButton(
               onPressed: _isLoading ? null : _signInWithGoogle,
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(
                   color: Color(0xFFE0E0E5),
-                  width: 1.5,
+                  width: 1.3,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
               child: Column(
@@ -720,7 +664,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   const Text(
                     'G',
                     style: TextStyle(
-                      fontSize: 31,
+                      fontSize: 25,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFF4285F4),
                     ),
@@ -730,7 +674,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     textAlign: TextAlign.center,
                     style: GoogleFonts.inter(
                       color: _black,
-                      fontSize: 11,
+                      fontSize: 10,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -739,12 +683,10 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           ),
         ),
-
         const SizedBox(width: 10),
-
         Expanded(
           child: SizedBox(
-            height: 78,
+            height: 68,
             child: OutlinedButton(
               onPressed: _isLoading
                   ? null
@@ -757,10 +699,10 @@ class _AuthScreenState extends State<AuthScreen> {
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(
                   color: Color(0xFFE0E0E5),
-                  width: 1.5,
+                  width: 1.3,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
               child: Column(
@@ -769,14 +711,14 @@ class _AuthScreenState extends State<AuthScreen> {
                   const Icon(
                     Icons.mail_outline,
                     color: Color(0xFF55555D),
-                    size: 28,
+                    size: 24,
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 4),
                   Text(
                     'Email OTP',
                     style: GoogleFonts.inter(
                       color: _black,
-                      fontSize: 13,
+                      fontSize: 11,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -789,8 +731,6 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  // LOGIN / SIGNUP SWITCH
-
   Widget _buildBottomLoginText() {
     return Wrap(
       alignment: WrapAlignment.center,
@@ -802,7 +742,7 @@ class _AuthScreenState extends State<AuthScreen> {
               : 'Already have an account? ',
           style: GoogleFonts.inter(
             color: Colors.grey.shade600,
-            fontSize: 14,
+            fontSize: 13,
           ),
         ),
         GestureDetector(
@@ -811,7 +751,7 @@ class _AuthScreenState extends State<AuthScreen> {
             _isLoginMode ? 'Sign up' : 'Login',
             style: GoogleFonts.inter(
               color: _deepPurple,
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: FontWeight.w900,
             ),
           ),
