@@ -201,12 +201,16 @@ class _LandingScreenState extends State<LandingScreen> {
     return Text(
       'LESS SCROLLING.\nMORE EVOLVING.',
       textAlign: TextAlign.center,
-      style: GoogleFonts.inter(
+      style: GoogleFonts.bebasNeue(
         color: Colors.white,
-        fontWeight: FontWeight.w900,
-        fontSize: compact ? 28 : 34,
-        height: 1.04,
-        letterSpacing: -0.8,
+        fontSize: compact ? 46 : 52,
+        height: 0.95,
+        letterSpacing: 0.8,
+        fontWeight: FontWeight.w700,
+        shadows: [
+          const Shadow(offset: Offset(0, 0.5), blurRadius: 0.5, color: Colors.white),
+          const Shadow(offset: Offset(0.5, 0), blurRadius: 0.5, color: Colors.white),
+        ],
       ),
     );
   }

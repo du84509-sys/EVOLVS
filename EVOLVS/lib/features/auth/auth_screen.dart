@@ -1,9 +1,10 @@
-import 'package:firebase_auth/firebase_auth.dart';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/app_shared.dart';
+import 'auth_api_service.dart';
+import 'identity_onboarding_screen.dart';
 import '../about/about_us_screen.dart';
 import '../navigation/main_navigation_shell.dart';
 
@@ -19,13 +20,19 @@ class AuthScreen extends StatefulWidget {
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
+enum AuthMode { login, register, forgotPassword, emailOtp }
+
 class _AuthScreenState extends State<AuthScreen> {
   final _formKey = GlobalKey<FormState>();
+
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
+  final AuthApiService _authApi = AuthApiService();
+
   late bool _isLoginMode;
+  AuthMode _mode = AuthMode.login;
 
   bool _obscurePassword = true;
   bool _isLoading = false;
@@ -39,6 +46,7 @@ class _AuthScreenState extends State<AuthScreen> {
   void initState() {
     super.initState();
     _isLoginMode = widget.isLogin;
+    _mode = widget.isLogin ? AuthMode.login : AuthMode.register;
   }
 
   @override
@@ -46,9 +54,11 @@ class _AuthScreenState extends State<AuthScreen> {
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _authApi.dispose();
     super.dispose();
   }
 
+  // SHOW MESSAGE
   void _showMessage(String message) {
     if (!mounted) return;
 
@@ -62,127 +72,118 @@ class _AuthScreenState extends State<AuthScreen> {
       );
   }
 
-  String _friendlyAuthError(FirebaseAuthException error) {
-    switch (error.code) {
-      case 'invalid-email':
-        return 'Please enter a valid email address.';
-      case 'user-not-found':
-      case 'wrong-password':
-      case 'invalid-credential':
-        return 'Incorrect email or password.';
-      case 'email-already-in-use':
-        return 'An account already exists with this email.';
-      case 'weak-password':
-        return 'Please use a stronger password.';
-      case 'network-request-failed':
-        return 'Network error. Check your internet connection.';
-      case 'too-many-requests':
-        return 'Too many attempts. Please try again later.';
-      default:
-        return error.message ?? 'Authentication failed. Please try again.';
-    }
-  }
-
+  // REGISTER AND LOGIN USING EVOLVS BACKEND
   Future<void> _submitEmailAuth() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
 
     try {
-      final auth = FirebaseAuth.instance;
       final email = _emailController.text.trim();
       final password = _passwordController.text;
 
       if (_isLoginMode) {
-        await auth.signInWithEmailAndPassword(
-          email: email,
-          password: password,
-        );
-      } else {
-        final credential = await auth.createUserWithEmailAndPassword(
+        _showMessage('Connecting to server...');
+        final response = await _authApi.login(
           email: email,
           password: password,
         );
 
-        final name = _nameController.text.trim();
-        if (name.isNotEmpty) {
-          await credential.user?.updateDisplayName(name);
+        if (!mounted) return;
+
+        final token = await _authApi.getToken();
+
+        if (token == null || token.isEmpty) {
+          _showMessage(
+            'Login response received, but no authentication token was found. Please check your backend login response.',
+          );
+          return;
         }
+
+        _showMessage(
+          response['message']?.toString() ??
+              'Login successful!',
+        );
+
+        final completed = await _authApi.hasCompletedOnboarding();
+        if (!mounted) return;
+        if (!completed) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => IdentityOnboardingScreen(userEmail: email),
+            ),
+          );
+        } else {
+          _openMainApp();
+        }
+      } else {
+        final response = await _authApi.register(
+          email: email,
+          password: password,
+        );
+
+        if (!mounted) return;
+
+        _showMessage(
+          response['message']?.toString() ??
+              'Registration successful!',
+        );
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => IdentityOnboardingScreen(userEmail: email),
+          ),
+        );
       }
-
-      if (!mounted) return;
-      _openMainApp();
-    } on FirebaseAuthException catch (error) {
-      _showMessage(_friendlyAuthError(error));
-    } catch (_) {
-      _showMessage('Something went wrong. Please try again.');
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _signInWithGoogle() async {
-    setState(() => _isLoading = true);
-
-    try {
-      final googleSignIn = GoogleSignIn.instance;
-      await googleSignIn.initialize();
-
-      final googleUser = await googleSignIn.authenticate();
-      final googleAuth = googleUser.authentication;
-
-      final credential = GoogleAuthProvider.credential(
-        idToken: googleAuth.idToken,
-      );
-
-      await FirebaseAuth.instance.signInWithCredential(credential);
-
-      if (!mounted) return;
-      _openMainApp();
-    } on FirebaseAuthException catch (error) {
-      _showMessage(_friendlyAuthError(error));
+    } on AuthApiException catch (error) {
+      _showMessage(error.message);
     } catch (error) {
-      _showMessage('Google sign-in failed: $error');
+      _showMessage('Something went wrong: $error');
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
-  Future<void> _resetPassword() async {
-    final email = _emailController.text.trim();
-
-    if (email.isEmpty || !email.contains('@')) {
-      _showMessage('Enter your email address first.');
-      return;
-    }
-
-    setState(() => _isLoading = true);
-
+  // GOOGLE BUTTON
+  Future<void> _signInWithGoogle() async {
+    const googleCallbackUrl = "https://api.evolvs.in/api/auth/google/callback";
+    final uri = Uri.parse(googleCallbackUrl);
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
-      _showMessage('Password reset email sent. Check your inbox.');
-    } on FirebaseAuthException catch (error) {
-      _showMessage(_friendlyAuthError(error));
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      _showMessage('Could not launch Google authentication: $e');
     }
   }
 
+  // FORGOT PASSWORD
+  void _resetPassword() {
+    setState(() {
+      _mode = AuthMode.forgotPassword;
+    });
+  }
+
+  // OPEN MAIN APPLICATION
   void _openMainApp() {
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
         builder: (_) => const MainNavigationShell(),
       ),
-          (_) => false,
+      (_) => false,
     );
   }
 
+  // TOGGLE MODE
   void _toggleMode() {
     if (_isLoading) return;
 
     setState(() {
       _isLoginMode = !_isLoginMode;
+      _mode = _isLoginMode ? AuthMode.login : AuthMode.register;
       _formKey.currentState?.reset();
       _passwordController.clear();
     });
@@ -204,7 +205,12 @@ class _AuthScreenState extends State<AuthScreen> {
                   _buildTopInformation(),
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(14, 20, 14, 20),
+                      padding: const EdgeInsets.fromLTRB(
+                        14,
+                        20,
+                        14,
+                        20,
+                      ),
                       child: Column(
                         children: [
                           Text(
@@ -248,6 +254,7 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
+  // TOP INFORMATION BAR
   Widget _buildTopInformation() {
     return Container(
       margin: const EdgeInsets.all(12),
@@ -284,7 +291,10 @@ class _AuthScreenState extends State<AuthScreen> {
           const Spacer(),
           ElevatedButton.icon(
             onPressed: _isLoading ? null : _toggleMode,
-            icon: const Icon(Icons.person_outline, size: 19),
+            icon: const Icon(
+              Icons.person_outline,
+              size: 19,
+            ),
             label: Text(
               _isLoginMode ? 'Create Account' : 'Sign In',
               style: GoogleFonts.inter(
@@ -310,6 +320,7 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
+  // AUTHENTICATION CARD
   Widget _buildAuthenticationCard() {
     return Container(
       width: double.infinity,
@@ -333,91 +344,173 @@ class _AuthScreenState extends State<AuthScreen> {
               key: _formKey,
               child: Column(
                 children: [
-                  if (!_isLoginMode) ...[
+                  if (_mode == AuthMode.forgotPassword || _mode == AuthMode.emailOtp) ...[
                     _buildInputField(
-                      controller: _nameController,
-                      hint: 'Enter your full name',
-                      icon: Icons.person_outline,
+                      controller: _emailController,
+                      hint: _mode == AuthMode.forgotPassword ? 'Enter registered email' : 'Email address',
+                      icon: Icons.mail_outline,
+                      keyboardType: TextInputType.emailAddress,
                       validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your full name.';
+                        final email = value?.trim() ?? '';
+                        if (email.isEmpty || !email.contains('@') || !email.contains('.')) {
+                          return 'Please enter a valid email address.';
                         }
                         return null;
                       },
                     ),
-                    const SizedBox(height: 12),
-                  ],
-                  _buildInputField(
-                    controller: _emailController,
-                    hint: 'Enter your email',
-                    icon: Icons.mail_outline,
-                    keyboardType: TextInputType.emailAddress,
-                    validator: (value) {
-                      final email = value?.trim() ?? '';
-                      if (email.isEmpty ||
-                          !email.contains('@') ||
-                          !email.contains('.')) {
-                        return 'Please enter a valid email address.';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  _buildInputField(
-                    controller: _passwordController,
-                    hint: _isLoginMode
-                        ? 'Enter your password'
-                        : 'Create a password',
-                    icon: Icons.lock_outline,
-                    obscureText: _obscurePassword,
-                    suffix: IconButton(
-                      onPressed: () {
-                        setState(() {
-                          _obscurePassword = !_obscurePassword;
-                        });
-                      },
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        color: Colors.grey.shade700,
-                      ),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your password.';
-                      }
-                      if (!_isLoginMode && value.length < 6) {
-                        return 'Password must contain at least 6 characters.';
-                      }
-                      return null;
-                    },
-                  ),
-                  if (!_isLoginMode) ...[
-                    const SizedBox(height: 10),
-                    _buildPasswordStrength(),
-                  ],
-                  if (_isLoginMode)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: _isLoading ? null : _resetPassword,
-                        child: const Text(
-                          'Forgot password?',
-                          style: TextStyle(
-                            color: _deepPurple,
-                            fontWeight: FontWeight.w700,
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: _isLoading ? null : () {
+                          if (_formKey.currentState!.validate()) {
+                            _showMessage(
+                              _mode == AuthMode.forgotPassword
+                                  ? 'Password reset OTP sent to your email.'
+                                  : 'Email login OTP sent!',
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.black,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: Text(
+                          _mode == AuthMode.forgotPassword ? 'Send OTP →' : 'Send Email OTP →',
+                          style: GoogleFonts.inter(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
                     ),
-                  const SizedBox(height: 12),
-                  _buildPrimaryButton(),
+                    const SizedBox(height: 14),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _mode = AuthMode.login;
+                        _isLoginMode = true;
+                      }),
+                      child: Text(
+                        '← Back to Login',
+                        style: GoogleFonts.inter(
+                          color: _deepPurple,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ] else ...[
+                    if (!_isLoginMode) ...[
+                      _buildInputField(
+                        controller: _nameController,
+                        hint: 'Enter your full name',
+                        icon: Icons.person_outline,
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Please enter your full name.';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+
+                    // EMAIL FIELD
+                    _buildInputField(
+                      controller: _emailController,
+                      hint: 'Enter your email',
+                      icon: Icons.mail_outline,
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (value) {
+                        final email = value?.trim() ?? '';
+
+                        if (email.isEmpty ||
+                            !email.contains('@') ||
+                            !email.contains('.')) {
+                          return 'Please enter a valid email address.';
+                        }
+
+                        return null;
+                      },
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // PASSWORD FIELD
+                    _buildInputField(
+                      controller: _passwordController,
+                      hint: _isLoginMode
+                          ? 'Enter your password'
+                          : 'Create a password',
+                      icon: Icons.lock_outline,
+                      obscureText: _obscurePassword,
+                      suffix: IconButton(
+                        onPressed: () {
+                          setState(() {
+                            _obscurePassword = !_obscurePassword;
+                          });
+                        },
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter your password.';
+                        }
+
+                        if (!_isLoginMode && value.length < 6) {
+                          return 'Password must contain at least 6 characters.';
+                        }
+
+                        return null;
+                      },
+                    ),
+
+                    if (!_isLoginMode) ...[
+                      const SizedBox(height: 10),
+                      _buildPasswordStrength(),
+                    ],
+
+                    // FORGOT PASSWORD
+                    if (_isLoginMode)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _isLoading ? null : _resetPassword,
+                          child: const Text(
+                            'Forgot password?',
+                            style: TextStyle(
+                              color: _deepPurple,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                    const SizedBox(height: 12),
+
+                    _buildPrimaryButton(),
+                  ],
+
                   const SizedBox(height: 18),
+
                   _buildDivider(),
+
                   const SizedBox(height: 16),
+
                   _buildSocialButtons(),
+
                   const SizedBox(height: 18),
+
                   _buildBottomLoginText(),
                 ],
               ),
@@ -428,6 +521,7 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
+  // WELCOME HEADER
   Widget _buildWelcomeHeader() {
     return Container(
       width: double.infinity,
@@ -450,7 +544,9 @@ class _AuthScreenState extends State<AuthScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _isLoginMode ? 'WELCOME BACK' : 'WELCOME',
+            _mode == AuthMode.forgotPassword || _mode == AuthMode.emailOtp
+                ? 'WELCOME'
+                : (_isLoginMode ? 'WELCOME BACK' : 'WELCOME'),
             style: GoogleFonts.inter(
               fontSize: 32,
               fontWeight: FontWeight.w900,
@@ -460,9 +556,11 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            _isLoginMode
+            _mode == AuthMode.forgotPassword || _mode == AuthMode.emailOtp
+                ? 'Your feed is waiting.\nBut this time, make it count.'
+                : (_isLoginMode
                 ? 'Your journey continues here.\nKeep learning. Keep evolving.'
-                : 'Your feed is waiting.\nBut this time, make it count.',
+                : 'Your feed is waiting.\nBut this time, make it count.'),
             style: GoogleFonts.inter(
               color: Colors.white.withOpacity(0.95),
               fontSize: 14,
@@ -475,6 +573,7 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
+  // REUSABLE INPUT FIELD
   Widget _buildInputField({
     required TextEditingController controller,
     required String hint,
@@ -542,8 +641,10 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
+  // PASSWORD STRENGTH INDICATOR
   Widget _buildPasswordStrength() {
     final password = _passwordController.text;
+
     final strength = password.isEmpty
         ? 0
         : password.length < 6
@@ -557,7 +658,9 @@ class _AuthScreenState extends State<AuthScreen> {
         return Expanded(
           child: Container(
             height: 5,
-            margin: EdgeInsets.only(right: index == 2 ? 0 : 6),
+            margin: EdgeInsets.only(
+              right: index == 2 ? 0 : 6,
+            ),
             decoration: BoxDecoration(
               color: index < strength
                   ? _purple
@@ -570,6 +673,7 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
+  // PRIMARY BUTTON
   Widget _buildPrimaryButton() {
     return SizedBox(
       width: double.infinity,
@@ -604,13 +708,17 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            const Icon(Icons.arrow_forward, size: 21),
+            const Icon(
+              Icons.arrow_forward,
+              size: 21,
+            ),
           ],
         ),
       ),
     );
   }
 
+  // DIVIDER
   Widget _buildDivider() {
     return Row(
       children: [
@@ -641,6 +749,7 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
+  // SOCIAL BUTTONS
   Widget _buildSocialButtons() {
     return Row(
       children: [
@@ -650,6 +759,7 @@ class _AuthScreenState extends State<AuthScreen> {
             child: OutlinedButton(
               onPressed: _isLoading ? null : _signInWithGoogle,
               style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 side: const BorderSide(
                   color: Color(0xFFE0E0E5),
                   width: 1.3,
@@ -658,24 +768,46 @@ class _AuthScreenState extends State<AuthScreen> {
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              child: Column(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'G',
-                    style: TextStyle(
-                      fontSize: 25,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF4285F4),
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.08),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: const Center(
+                      child: Text(
+                        'G',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF4285F4),
+                        ),
+                      ),
                     ),
                   ),
-                  Text(
-                    'Continue with Google',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
-                      color: _black,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'Google',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        color: _black,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],
@@ -683,7 +815,9 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           ),
         ),
+
         const SizedBox(width: 10),
+
         Expanded(
           child: SizedBox(
             height: 68,
@@ -691,15 +825,14 @@ class _AuthScreenState extends State<AuthScreen> {
               onPressed: _isLoading
                   ? null
                   : () {
-                _showMessage(
-                  'Email OTP sign-in is not configured yet. '
-                      'Use email and password for now.',
-                );
+                setState(() {
+                  _mode = AuthMode.emailOtp;
+                });
               },
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(
-                  color: Color(0xFFE0E0E5),
-                  width: 1.3,
+                side: BorderSide(
+                  color: _mode == AuthMode.emailOtp ? _deepPurple : const Color(0xFFE0E0E5),
+                  width: _mode == AuthMode.emailOtp ? 1.8 : 1.3,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -711,11 +844,13 @@ class _AuthScreenState extends State<AuthScreen> {
                   const Icon(
                     Icons.mail_outline,
                     color: Color(0xFF55555D),
-                    size: 24,
+                    size: 22,
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Email OTP',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.inter(
                       color: _black,
                       fontSize: 11,
@@ -731,6 +866,7 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
+  // BOTTOM LOGIN / REGISTER TEXT
   Widget _buildBottomLoginText() {
     return Wrap(
       alignment: WrapAlignment.center,

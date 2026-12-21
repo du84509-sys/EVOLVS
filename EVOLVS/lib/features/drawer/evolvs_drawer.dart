@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_shared.dart';
+import '../auth/auth_api_service.dart';
+import '../auth/auth_screen.dart';
 import '../learning/my_learning_screen.dart';
 
 class EvolvsDrawer extends StatelessWidget {
@@ -109,7 +111,21 @@ const Divider(color: AppColors.dividerColor),
 const SizedBox(height: 12),
 
 InkWell(
-onTap: () => onNavigate(2),
+onTap: () async {
+  try {
+    await AuthApiService().logout();
+  } catch (_) {}
+  if (context.mounted) {
+    Navigator.pop(context);
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AuthScreen(isLogin: true),
+      ),
+      (route) => false,
+    );
+  }
+},
 borderRadius: BorderRadius.circular(14),
 child: Container(
 padding: const EdgeInsets.all(10),
@@ -206,6 +222,3 @@ onTap: onTap,
 }
 }
 
-/// ==============================================================
-/// 14. EVOLVS ACCURATE BRAND LOGO
-/// ==============================================================

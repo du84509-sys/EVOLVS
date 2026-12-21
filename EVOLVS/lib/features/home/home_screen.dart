@@ -423,6 +423,3 @@ Text(count, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, 
 }
 }
 
-/// ==============================================================
-/// 11. DISCOVER SCREEN (100% MATCHED TO SCREENSHOTS)
-/// ==============================================================
