@@ -173,8 +173,12 @@ class _LandingScreenState extends State<LandingScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
       ),
-      child: const Center(
-        child: EvolvsLogo(),
+      child: Center(
+        child: Image.asset(
+          'assets/icon/icon.png',
+          height: compact ? 54 : 68,
+          fit: BoxFit.contain,
+        ),
       ),
     );
   }
