@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "209564827924",
+    "project_id": "evolvs",
+    "storage_bucket": "evolvs.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:209564827924:android:c85aade0fe59e9bf080201",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "209564827924-ej9lsbbs52229caupi81q920qo6fm6qk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.flutter_application_1",
+            "certificate_hash": "306612c4a34d88017aac1935e45d1371255d5ef1"
+          }
+        },
+        {
+          "client_id": "209564827924-8rdpturujvufdg21u8ekg88smlua5051.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBR61J7drKU2VIBWSS20lqt2hHwpN1K-WY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "209564827924-8rdpturujvufdg21u8ekg88smlua5051.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

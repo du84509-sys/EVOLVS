@@ -7,7 +7,8 @@ import 'auth_api_service.dart';
 import 'identity_onboarding_screen.dart';
 import '../about/about_us_screen.dart';
 import '../navigation/main_navigation_shell.dart';
-
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 class AuthScreen extends StatefulWidget {
   final bool isLogin;
 
@@ -70,6 +71,17 @@ class _AuthScreenState extends State<AuthScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
+  }
+
+  String _friendlyAuthError(FirebaseAuthException error) {
+    switch (error.code) {
+      case 'network-request-failed':
+        return 'Network error. Check your internet connection.';
+      case 'too-many-requests':
+        return 'Too many attempts. Please try again later.';
+      default:
+        return error.message ?? 'Authentication failed. Please try again.';
+    }
   }
 
   // REGISTER AND LOGIN USING EVOLVS BACKEND
@@ -150,12 +162,29 @@ class _AuthScreenState extends State<AuthScreen> {
 
   // GOOGLE BUTTON
   Future<void> _signInWithGoogle() async {
-    const googleCallbackUrl = "https://api.evolvs.in/api/auth/google/callback";
-    final uri = Uri.parse(googleCallbackUrl);
+    setState(() => _isLoading = true);
+
     try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (e) {
-      _showMessage('Could not launch Google authentication: $e');
+      final googleSignIn = GoogleSignIn.instance;
+      await googleSignIn.initialize();
+
+      final googleUser = await googleSignIn.authenticate();
+      final googleAuth = googleUser.authentication;
+
+      final credential = GoogleAuthProvider.credential(
+        idToken: googleAuth.idToken,
+      );
+
+      await FirebaseAuth.instance.signInWithCredential(credential);
+
+      if (!mounted) return;
+      _openMainApp();
+    } on FirebaseAuthException catch (error) {
+      _showMessage(_friendlyAuthError(error));
+    } catch (error) {
+      _showMessage('Google sign-in failed: $error');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -216,29 +245,19 @@ class _AuthScreenState extends State<AuthScreen> {
                           Text(
                             "DON'T JUST SCROLL. EVOLV.",
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              fontSize: 25,
-                              fontWeight: FontWeight.w900,
+                            style: GoogleFonts.bebasNeue(
                               color: Colors.white,
-                              letterSpacing: -1,
+                              fontSize: 40.0,
+                              height: 0.95,
+                              letterSpacing: 0.8,
+                              fontWeight: FontWeight.w700,
+                              shadows: [
+                                const Shadow(offset: Offset(0, 0.5), blurRadius: 0.5, color: Colors.white),
+                                const Shadow(offset: Offset(0.5, 0), blurRadius: 0.5, color: Colors.white),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                            ),
-                            child: Text(
-                              'Discover skills, share what you know, and '
-                                  'connect with people who help you grow.',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.inter(
-                                color: Colors.white.withOpacity(0.92),
-                                fontSize: 14,
-                                height: 1.4,
-                              ),
-                            ),
-                          ),
+
                           const SizedBox(height: 20),
                           _buildAuthenticationCard(),
                         ],
@@ -417,7 +436,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           return null;
                         },
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                     ],
 
                     // EMAIL FIELD
@@ -439,7 +458,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
 
                     // PASSWORD FIELD
                     _buildInputField(
@@ -548,7 +567,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 ? 'WELCOME'
                 : (_isLoginMode ? 'WELCOME BACK' : 'WELCOME'),
             style: GoogleFonts.inter(
-              fontSize: 32,
+              fontSize: 25,
               fontWeight: FontWeight.w900,
               color: Colors.white,
               letterSpacing: -1.3,
@@ -755,7 +774,7 @@ class _AuthScreenState extends State<AuthScreen> {
       children: [
         Expanded(
           child: SizedBox(
-            height: 68,
+            height: 52,
             child: OutlinedButton(
               onPressed: _isLoading ? null : _signInWithGoogle,
               style: OutlinedButton.styleFrom(
@@ -797,7 +816,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
                   Flexible(
                     child: Text(
                       'Google',
@@ -820,7 +839,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
         Expanded(
           child: SizedBox(
-            height: 68,
+            height: 52,
             child: OutlinedButton(
               onPressed: _isLoading
                   ? null
