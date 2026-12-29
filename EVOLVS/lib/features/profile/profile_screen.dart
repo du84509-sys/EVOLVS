@@ -2,25 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_shared.dart';
 
-class ProfileScreen extends StatefulWidget {
-const ProfileScreen({super.key});
+import 'package:get/get.dart';
+import 'profile_controller.dart';
 
-@override
-State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProviderStateMixin {
-late TabController _tabController;
-
-@override
-void initState() {
-super.initState();
-_tabController = TabController(length: 3, vsync: this);
-}
+class ProfileScreen extends GetView<ProfileController> {
+  const ProfileScreen({super.key});
 
 @override
 Widget build(BuildContext context) {
-return ListView(
+return DefaultTabController(
+length: 3,
+initialIndex: controller.selectedTab.value,
+child: ListView(
 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
 children: [
 Row(
@@ -53,6 +46,7 @@ _buildSkillsCard(),
 const SizedBox(height: 14),
 _buildProfileTabsCard(),
 ],
+),
 );
 }
 
@@ -70,7 +64,7 @@ children: [
 Row(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
-buildSafeAvatar('https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200', radius: 36),
+buildSafeAvatar(controller.avatarUrl, radius: 36),
 const Spacer(),
 _buildSquareButton(Icons.share_outlined),
 const SizedBox(width: 8),
@@ -94,12 +88,12 @@ minimumSize: const Size(60, 36),
 ),
 const SizedBox(height: 12),
 Text(
-'Dhruv Upadhyay',
+controller.name,
 style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textBlack),
 ),
 const SizedBox(height: 2),
 Text(
-'@dhruvupadhyay',
+controller.handle,
 style: GoogleFonts.inter(fontSize: 13, color: AppColors.textMuted),
 ),
 const SizedBox(height: 10),
@@ -116,7 +110,7 @@ children: [
 const Icon(Icons.shopping_bag_outlined, size: 14, color: AppColors.accentPurple),
 const SizedBox(width: 4),
 Text(
-'Student',
+controller.role,
 style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.accentPurple),
 ),
 ],
@@ -128,7 +122,7 @@ children: [
 const Icon(Icons.location_on_outlined, size: 14, color: AppColors.textMuted),
 const SizedBox(width: 2),
 Text(
-'India',
+controller.country,
 style: GoogleFonts.inter(fontSize: 12, color: AppColors.textMuted),
 ),
 ],
@@ -138,11 +132,11 @@ style: GoogleFonts.inter(fontSize: 12, color: AppColors.textMuted),
 const SizedBox(height: 18),
 Row(
 children: [
-_buildStatCol('0', 'POSTS'),
+_buildStatCol(controller.postsCount.toString(), 'POSTS'),
 const SizedBox(width: 28),
-_buildStatCol('0', 'CONNECTIONS'),
+_buildStatCol(controller.connectionsCount.toString(), 'CONNECTIONS'),
 const SizedBox(width: 28),
-_buildStatCol('9', 'SKILLS'),
+_buildStatCol(controller.skillsCount.toString(), 'SKILLS'),
 ],
 ),
 ],
@@ -217,7 +211,7 @@ const SizedBox(height: 8),
 Wrap(
 spacing: 8,
 runSpacing: 8,
-children: ['Python', 'AI/ML', 'UI/UX', 'Photography']
+children: controller.canDoSkills
     .map((skill) => _buildCustomChip(
 label: skill,
 bgColor: AppColors.purpleChipBg,
@@ -241,10 +235,7 @@ const SizedBox(height: 8),
 Wrap(
 spacing: 8,
 runSpacing: 8,
-children: [
-'Python', 'Cybersecurity', 'AI/ML', 'UI/UX',
-'3D', 'Animation', 'Photography', 'Storytelling', 'Entrepreneurship'
-]
+children: controller.curiositySkills
     .map((skill) => _buildCustomChip(
 label: skill,
 bgColor: AppColors.amberChipBg,
@@ -288,7 +279,7 @@ border: Border.all(color: AppColors.cardBorder),
 child: Column(
 children: [
 TabBar(
-controller: _tabController,
+onTap: controller.selectTab,
 labelColor: AppColors.accentPurple,
 unselectedLabelColor: AppColors.textMuted,
 indicatorColor: AppColors.accentPurple,
@@ -320,6 +311,3 @@ style: GoogleFonts.inter(fontSize: 13, color: AppColors.textMuted),
 }
 }
 
-/// ==============================================================
-/// 13. SIDE NAVIGATION DRAWER (OPENED VIA 3-LINE HAMBURGER)
-/// ==============================================================

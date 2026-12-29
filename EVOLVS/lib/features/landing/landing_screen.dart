@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/app_shared.dart';
-import '../about/about_us_screen.dart';
-import '../auth/auth_screen.dart';
+import '../auth/auth_flow/auth_controller.dart';
+import 'package:get/get.dart';
+import '../../app/routes/app_routes.dart';
 
 class LandingScreen extends StatefulWidget {
   const LandingScreen({super.key});
@@ -355,12 +356,7 @@ class _LandingScreenState extends State<LandingScreen> {
           height: buttonHeight,
           child: ElevatedButton(
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const AboutUsScreen(),
-                ),
-              );
+              Get.toNamed(AppRoutes.about);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.white,
@@ -385,11 +381,9 @@ class _LandingScreenState extends State<LandingScreen> {
           height: buttonHeight,
           child: OutlinedButton(
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const AuthScreen(isLogin: false),
-                ),
+              Get.toNamed(
+                AppRoutes.auth,
+                arguments: {'isLogin': false},
               );
             },
             style: OutlinedButton.styleFrom(
@@ -417,11 +411,9 @@ class _LandingScreenState extends State<LandingScreen> {
           height: buttonHeight,
           child: ElevatedButton(
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const AuthScreen(isLogin: true),
-                ),
+              Get.toNamed(
+                AppRoutes.auth,
+                arguments: {'isLogin': true},
               );
             },
             style: ElevatedButton.styleFrom(

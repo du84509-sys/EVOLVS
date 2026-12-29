@@ -13,6 +13,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_secure_storage: ^9.2.2
+  get: ^4.7.3
   google_fonts: ^6.1.0
   google_sign_in: ^7.2.0
   http: ^1.2.0

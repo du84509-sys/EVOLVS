@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:get/get.dart';
+
 import 'core/app_shared.dart';
 import 'features/auth/auth_api_service.dart';
 import 'features/landing/landing_screen.dart';
-import 'features/navigation/main_navigation_shell.dart';
+import 'app/routes/app_pages.dart';
+import 'app/routes/app_routes.dart';
 
 class EvolvsApp extends StatelessWidget {
   const EvolvsApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return GetMaterialApp(
       title: 'evolvs',
       debugShowCheckedModeBanner: false,
+      getPages: AppPages.pages,
       theme: ThemeData(
         scaffoldBackgroundColor: AppColors.appBackground,
         primaryColor: AppColors.primaryBrand,
@@ -54,19 +58,28 @@ class _AuthCheckScreenState extends State<AuthCheckScreen> {
   Future<void> _checkAuth() async {
     try {
       final token = await AuthApiService().getToken();
-      if (mounted) {
-        setState(() {
-          _isLoggedIn = token != null && token.isNotEmpty;
-          _isChecked = true;
+
+      if (!mounted) return;
+
+      setState(() {
+        _isLoggedIn = token != null && token.isNotEmpty;
+        _isChecked = true;
+      });
+
+      if (_isLoggedIn) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            Get.offAllNamed(AppRoutes.navigation);
+          }
         });
       }
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _isLoggedIn = false;
-          _isChecked = true;
-        });
-      }
+      if (!mounted) return;
+
+      setState(() {
+        _isLoggedIn = false;
+        _isChecked = true;
+      });
     }
   }
 
@@ -82,9 +95,15 @@ class _AuthCheckScreenState extends State<AuthCheckScreen> {
         ),
       );
     }
+
     if (_isLoggedIn) {
-      return const MainNavigationShell();
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
     }
+
     return const LandingScreen();
   }
 }
