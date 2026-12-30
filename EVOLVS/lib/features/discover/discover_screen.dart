@@ -12,9 +12,9 @@ class DiscoverScreen extends GetView<DiscoverController> {
   final String? tag;
 
   @override
-  Widget build(BuildContext context) => Obx(_buildBody);
+  Widget build(BuildContext context) => Obx(() => _buildBody(context));
 
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext context) {
     if (controller.isLoading.value) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.primaryNeonViolet),
@@ -25,45 +25,21 @@ class DiscoverScreen extends GetView<DiscoverController> {
       color: AppColors.primaryNeonViolet,
       onRefresh: controller.loadDiscoverData,
       child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          14,
+          16,
+          14 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
-          // Screen Title with Menu icon (matching screenshot top)
-          Row(
-            children: [
-              Builder(
-                builder: (ctx) => InkWell(
-                  onTap: () {
-                    try {
-                      Scaffold.of(ctx).openDrawer();
-                    } catch (_) {}
-                  },
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE5E7EB)),
-                    ),
-                    child: const Icon(
-                      Icons.menu_rounded,
-                      size: 20,
-                      color: Color(0xFF111827),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Text(
-                'Discover',
-                style: GoogleFonts.inter(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                  color: const Color(0xFF1F1635),
-                  letterSpacing: -0.8,
-                ),
-              ),
-            ],
+          Text(
+            'Discover',
+            style: GoogleFonts.inter(
+              fontSize: 28,
+              fontWeight: FontWeight.w900,
+              color: const Color(0xFF1F1635),
+              letterSpacing: -0.8,
+            ),
           ),
           const SizedBox(height: 10),
           Text(

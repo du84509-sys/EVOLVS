@@ -14,7 +14,12 @@ return DefaultTabController(
 length: 3,
 initialIndex: controller.selectedTab.value,
 child: ListView(
-padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+padding: EdgeInsets.fromLTRB(
+  14,
+  12,
+  14,
+  12 + MediaQuery.paddingOf(context).bottom,
+),
 children: [
 Row(
 mainAxisAlignment: MainAxisAlignment.spaceBetween,

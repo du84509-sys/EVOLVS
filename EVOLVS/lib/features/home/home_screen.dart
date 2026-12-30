@@ -8,6 +8,15 @@ import 'home_controller.dart';
 class HomeScreen extends GetView<HomeController> {
   const HomeScreen({super.key});
 
+  static const _cardDecoration = BoxDecoration(
+    color: AppColors.pureWhite,
+    borderRadius: BorderRadius.all(Radius.circular(16)),
+    boxShadow: [
+      BoxShadow(color: Color(0x120F172A), blurRadius: 20, offset: Offset(0, 6)),
+      BoxShadow(color: Color(0x0A0F172A), blurRadius: 4, offset: Offset(0, 1)),
+    ],
+  );
+
   void _handleCreatePost(BuildContext context) {
     if (!controller.createPost()) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -19,13 +28,18 @@ class HomeScreen extends GetView<HomeController> {
   Widget build(BuildContext context) {
     return Obx(
       () => ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: EdgeInsets.fromLTRB(
+          14,
+          12,
+          14,
+          12 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           _buildCreatePostCard(context),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
           ...controller.posts.map(
             (post) => Padding(
-              padding: const EdgeInsets.only(bottom: 14.0),
+              padding: const EdgeInsets.only(bottom: 18),
               child: _buildPostCard(post),
             ),
           ),
@@ -36,11 +50,7 @@ class HomeScreen extends GetView<HomeController> {
 
   Widget _buildCreatePostCard(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.pureWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
+      decoration: _cardDecoration,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,11 +270,7 @@ class HomeScreen extends GetView<HomeController> {
 
   Widget _buildPostCard(PostItem post) {
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.pureWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
+      decoration: _cardDecoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
