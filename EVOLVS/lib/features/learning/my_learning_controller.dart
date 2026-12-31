@@ -1,7 +1,8 @@
 import 'package:get/get.dart';
 
+import '../navigation/navigation_controller.dart';
+
 class MyLearningController extends GetxController {
-  final currentNavIndex = 2.obs;
   final selectedPeriodIndex = 0.obs;
   final showAllTopics = true.obs;
 
@@ -12,7 +13,8 @@ class MyLearningController extends GetxController {
   final skills = const ['Python', 'AI/ML', 'UI/UX', 'Photography'];
 
   void selectNav(int index) {
-    if (index >= 0 && index < 4) currentNavIndex.value = index;
+    Get.find<NavigationController>().changeTab(index);
+    Get.back();
   }
 
   void selectPeriod(int index) {

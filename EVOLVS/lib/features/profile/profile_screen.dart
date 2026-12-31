@@ -5,10 +5,23 @@ import '../../core/app_shared.dart';
 
 import 'package:get/get.dart';
 
+import '../../app/routes/app_routes.dart';
+import 'edit_profile/edit_profile_binding.dart';
+import 'edit_profile/edit_profile_screen.dart';
+import 'overview/overview_screen.dart';
 import 'profile_controller.dart';
 
 class ProfileScreen extends GetView<ProfileController> {
   const ProfileScreen({super.key});
+
+  void _openEditor({bool showSkills = false}) {
+    Get.to<void>(
+      () => const EditProfileScreen(),
+      binding: EditProfileBinding(),
+      routeName: AppRoutes.editProfile,
+      arguments: showSkills ? 'skills' : null,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +48,7 @@ class ProfileScreen extends GetView<ProfileController> {
                 ),
               ),
               OutlinedButton.icon(
-                onPressed: () {},
+                onPressed: () => OverviewScreen.open(context),
                 icon: const Icon(
                   Icons.bar_chart_rounded,
                   size: 16,
@@ -67,9 +80,9 @@ class ProfileScreen extends GetView<ProfileController> {
             ],
           ),
           const SizedBox(height: 12),
-          _buildUserProfileCard(),
+          Obx(_buildUserProfileCard),
           const SizedBox(height: 14),
-          _buildSkillsCard(),
+          Obx(_buildSkillsCard),
           const SizedBox(height: 14),
           _buildProfileTabsCard(),
         ],
@@ -91,14 +104,22 @@ class ProfileScreen extends GetView<ProfileController> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              buildSafeAvatar(controller.avatarUrl, radius: 36),
+              CircleAvatar(
+                radius: 36,
+                foregroundImage: controller.data.photo,
+                backgroundColor: AppColors.purpleChipBg,
+                child: const Icon(
+                  Icons.person_outline,
+                  color: AppColors.accentPurple,
+                ),
+              ),
               const Spacer(),
               _buildSquareButton(Icons.share_outlined),
               const SizedBox(width: 8),
               _buildSquareButton(Icons.settings_outlined),
               const SizedBox(width: 8),
               OutlinedButton.icon(
-                onPressed: () {},
+                onPressed: () => _openEditor(),
                 icon: const Icon(
                   Icons.edit_outlined,
                   size: 14,
@@ -144,7 +165,13 @@ class ProfileScreen extends GetView<ProfileController> {
             style: GoogleFonts.inter(fontSize: 13, color: AppColors.textMuted),
           ),
           const SizedBox(height: 10),
-          Row(
+          if (controller.data.bio.isNotEmpty) ...[
+            Text(controller.data.bio),
+            const SizedBox(height: 10),
+          ],
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 6,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -174,24 +201,28 @@ class ProfileScreen extends GetView<ProfileController> {
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.location_on_outlined,
-                    size: 14,
-                    color: AppColors.textMuted,
-                  ),
-                  const SizedBox(width: 2),
-                  Text(
-                    controller.country,
-                    style: GoogleFonts.inter(
+              if (controller.country.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        const WidgetSpan(
+                          child: Icon(
+                            Icons.location_on_outlined,
+                            size: 14,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                        TextSpan(text: controller.country),
+                      ],
+                    ),
+                    style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.textMuted,
                     ),
                   ),
-                ],
-              ),
+                ),
             ],
           ),
           const SizedBox(height: 18),
@@ -271,13 +302,9 @@ class ProfileScreen extends GetView<ProfileController> {
                   color: AppColors.textBlack,
                 ),
               ),
-              Text(
-                'Edit',
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.accentPurple,
-                ),
+              TextButton(
+                onPressed: () => _openEditor(showSkills: true),
+                child: const Text('Edit'),
               ),
             ],
           ),
@@ -351,6 +378,35 @@ class ProfileScreen extends GetView<ProfileController> {
                 )
                 .toList(),
           ),
+          for (final (label, skills) in [
+            ('CURRENTLY LEARNING', controller.data.learning),
+            ('WANT TO IMPROVE', controller.data.improve),
+          ])
+            if (skills.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textMuted,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final skill in skills)
+                    _buildCustomChip(
+                      label: skill,
+                      bgColor: AppColors.purpleChipBg,
+                      textColor: AppColors.purpleChipText,
+                      borderColor: AppColors.purpleChipBorder,
+                    ),
+                ],
+              ),
+            ],
         ],
       ),
     );

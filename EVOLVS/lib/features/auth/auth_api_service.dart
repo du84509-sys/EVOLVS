@@ -13,8 +13,7 @@ class AuthApiException implements Exception {
 }
 
 class AuthApiService {
-  static const String baseUrl =
-      'https://evolve-backend-4lux.onrender.com';
+  static const String baseUrl = 'https://api.evolvs.in';
 
   static const String _tokenKey = 'auth_token';
 
@@ -74,18 +73,25 @@ class AuthApiService {
         body: jsonEncode(body),
       );
 
-      dynamic decoded;
+      if (response.statusCode >= 500 ||
+          response.headers['content-type']?.toLowerCase().contains('text/html') == true) {
+        throw AuthApiException(
+          'The authentication service is temporarily unavailable. Please try again later.',
+          response.statusCode,
+        );
+      }
+
+      final dynamic decoded;
 
       try {
         decoded = response.body.isEmpty
             ? <String, dynamic>{}
             : jsonDecode(response.body);
-      } catch (_) {
-        decoded = {
-          'message': response.body.isNotEmpty
-              ? response.body
-              : 'The server returned an invalid response.',
-        };
+      } on FormatException {
+        throw AuthApiException(
+          'The authentication service returned an invalid response. Please try again later.',
+          response.statusCode,
+        );
       }
 
       final result = decoded is Map<String, dynamic>
@@ -104,9 +110,9 @@ class AuthApiService {
       }
     } on AuthApiException {
       rethrow;
-    } catch (error) {
+    } catch (_) {
       throw AuthApiException(
-        'Unable to connect to server. Please check your internet connection. ($error)',
+        'Unable to reach the authentication service. Please check your connection and try again.',
         0,
       );
     }

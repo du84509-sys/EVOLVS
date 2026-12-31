@@ -17,11 +17,8 @@ class PostAttachment {
 }
 
 class CreatePostController extends GetxController {
-  CreatePostController(this.skills);
-
-  final List<String> skills;
   final captionController = TextEditingController();
-  final selectedSkill = RxnString();
+  final selectedSkills = <String>[].obs;
   final attachment = Rxn<PostAttachment>();
   final busy = false.obs;
   final message = ''.obs;

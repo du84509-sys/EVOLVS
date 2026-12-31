@@ -9,8 +9,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../widgets/profile_dialog.dart';
 import 'create_post_binding.dart';
 import 'create_post_controller.dart';
+import 'post_skill_picker.dart';
 
 class CreatePostScreen extends GetView<CreatePostController> {
   const CreatePostScreen({super.key});
@@ -19,12 +21,7 @@ class CreatePostScreen extends GetView<CreatePostController> {
     if (Get.isRegistered<CreatePostController>()) return;
     CreatePostBinding().dependencies();
     try {
-      final route = DialogRoute<void>(
-        context: context,
-        builder: (_) => const CreatePostScreen(),
-      );
-      await Navigator.of(context, rootNavigator: true).push(route);
-      await route.completed;
+      await showProfileDialog(context, const CreatePostScreen());
     } finally {
       Get.delete<CreatePostController>();
     }
@@ -93,27 +90,40 @@ class CreatePostScreen extends GetView<CreatePostController> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Obx(
-                  () => PopupMenuButton<String>(
-                    tooltip: 'Choose skill',
-                    onSelected: (value) => draft.selectedSkill.value = value,
-                    itemBuilder: (_) => [
-                      for (final skill in draft.skills)
-                        CheckedPopupMenuItem(
-                          value: skill,
-                          checked: draft.selectedSkill.value == skill,
-                          child: Text(skill),
+                  () => Wrap(
+                    spacing: 6,
+                    children: [
+                      ActionChip(
+                        onPressed: () async {
+                          FocusScope.of(context).unfocus();
+                          final result = await showDialog<Set<String>>(
+                            context: context,
+                            builder: (_) => PostSkillPicker(
+                              initial: draft.selectedSkills.toSet(),
+                            ),
+                          );
+                          if (result != null && !draft.isClosed) {
+                            draft.selectedSkills.assignAll(result);
+                          }
+                        },
+                        avatar: const Icon(
+                          Icons.sell_outlined,
+                          size: 16,
+                          color: AppColors.accentPurple,
+                        ),
+                        label: const Text('Choose Skills'),
+                        backgroundColor: Colors.white,
+                        side: const BorderSide(
+                          color: AppColors.purpleChipBorder,
+                        ),
+                      ),
+                      for (final skill in draft.selectedSkills)
+                        InputChip(
+                          label: Text(skill),
+                          backgroundColor: AppColors.purpleChipBg,
+                          onDeleted: () => draft.selectedSkills.remove(skill),
                         ),
                     ],
-                    child: Chip(
-                      avatar: const Icon(
-                        Icons.sell_outlined,
-                        size: 16,
-                        color: AppColors.accentPurple,
-                      ),
-                      label: Text(draft.selectedSkill.value ?? 'Choose Skill'),
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: AppColors.purpleChipBorder),
-                    ),
                   ),
                 ),
               ),

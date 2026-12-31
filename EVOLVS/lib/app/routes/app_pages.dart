@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 
 import 'app_routes.dart';
+import '../../features/profile/edit_profile/edit_profile_binding.dart';
+import '../../features/profile/edit_profile/edit_profile_screen.dart';
 import '../../features/about/about_binding.dart';
 import '../../features/about/about_us_screen.dart';
 import '../../features/landing/landing_screen.dart';
@@ -20,6 +22,11 @@ import '../../features/chat/chat_screen.dart';
 abstract class AppPages {
   static final pages = <GetPage>[
     GetPage(
+      name: AppRoutes.editProfile,
+      page: () => const EditProfileScreen(),
+      binding: EditProfileBinding(),
+    ),
+    GetPage(
       name: AppRoutes.about,
       page: () => const AboutUsScreen(),
       binding: AboutBinding(),
@@ -29,12 +36,7 @@ abstract class AppPages {
       page: () => const MyLearningScreen(),
       binding: MyLearningBinding(),
     ),
-    GetPage(
-      name: AppRoutes.landing,
-      page: () => const LandingScreen(),
-    ),
-
-
+    GetPage(name: AppRoutes.landing, page: () => const LandingScreen()),
 
     GetPage(
       name: AppRoutes.navigation,

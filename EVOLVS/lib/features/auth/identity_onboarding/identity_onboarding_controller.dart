@@ -7,7 +7,8 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../auth_api_service.dart';
-import '../../navigation/main_navigation_shell.dart';
+import '../../../core/profile_options.dart';
+import '../../profile/profile_controller.dart';
 import '../../../app/routes/app_routes.dart';
 
 class IdentityOnboardingController extends GetxController {
@@ -15,8 +16,8 @@ class IdentityOnboardingController extends GetxController {
     required this.userEmail,
     required AuthApiService authApi,
     required ImagePicker imagePicker,
-  })  : _authApi = authApi,
-        _imagePicker = imagePicker;
+  }) : _authApi = authApi,
+       _imagePicker = imagePicker;
 
   final String userEmail;
   final AuthApiService _authApi;
@@ -62,116 +63,19 @@ class IdentityOnboardingController extends GetxController {
   String? get selectedRole => _selectedRole.value;
   String? get selectedAgeRange => _selectedAgeRange.value;
 
-  Set<String> get curiousSkills => _curiousSkills.value;
-  Set<String> get canDoSkills => _canDoSkills.value;
-  Set<String> get learningSkills => _learningSkills.value;
-  Set<String> get improveSkills => _improveSkills.value;
+  Set<String> get curiousSkills => _curiousSkills.toSet();
+  Set<String> get canDoSkills => _canDoSkills.toSet();
+  Set<String> get learningSkills => _learningSkills.toSet();
+  Set<String> get improveSkills => _improveSkills.toSet();
 
   bool get isSubmitting => _isSubmitting.value;
   bool get isLoggingOut => _isLoggingOut.value;
 
-  bool get isBusy =>
-      _isPickingImage.value ||
-          isSubmitting ||
-          isLoggingOut;
+  bool get isBusy => _isPickingImage.value || isSubmitting || isLoggingOut;
 
-  // AVAILABLE ROLES
-
-  final roles = const [
-    'Student',
-    'Builder',
-    'Creator',
-    'Developer',
-    'Designer',
-    'Entrepreneur',
-    'Researcher',
-    'Professional',
-    'Freelancer',
-    'Educator',
-    'Artist',
-    'Explorer',
-    'Other',
-  ];
-
-  // AGE RANGES
-
-  final ageRanges = const [
-    'Under 18',
-    '18-24',
-    '25-34',
-    '35-44',
-    '45+',
-  ];
-
-  // SKILL CATEGORIES
-
-  final skillCategories = const <String, List<String>>{
-    'TECHNOLOGY': [
-      'Python',
-      'JavaScript',
-      'AI/ML',
-      'Flutter',
-      'React',
-      'Cloud Computing',
-      'Cybersecurity',
-      'Data Science',
-    ],
-    'DESIGN & CREATIVE': [
-      'UI/UX',
-      'Graphic Design',
-      'Figma',
-      '3D Modeling',
-      'Video Editing',
-      'Motion Graphics',
-      'Illustration',
-    ],
-    'MEDIA & CONTENT': [
-      'Photography',
-      'Copywriting',
-      'Podcasting',
-      'Scriptwriting',
-      'Content Strategy',
-      'Journalism',
-    ],
-    'BUSINESS & ENTREPRENEURSHIP': [
-      'Startup Strategy',
-      'Marketing',
-      'Sales',
-      'Product Management',
-      'Leadership',
-      'Networking',
-    ],
-    'FINANCE & ECONOMICS': [
-      'Investing',
-      'Crypto & Web3',
-      'Personal Finance',
-      'Trading',
-      'Economics',
-      'Accounting',
-    ],
-    'SCIENCE & RESEARCH': [
-      'Physics',
-      'Biology',
-      'Neuroscience',
-      'Psychology',
-      'Astronomy',
-      'Chemistry',
-    ],
-    'THINKING & INTELLECTUAL': [
-      'Philosophy',
-      'Logic',
-      'Critical Thinking',
-      'Speed Reading',
-      'Memory Techniques',
-    ],
-    'COMMUNICATION': [
-      'Public Speaking',
-      'Negotiation',
-      'Storytelling',
-      'Active Listening',
-      'Languages',
-    ],
-  };
+  final roles = ProfileOptions.roles;
+  final ageRanges = ProfileOptions.ageRanges;
+  final skillCategories = ProfileOptions.skillCategories;
 
   // LIFECYCLE
 
@@ -210,21 +114,15 @@ class IdentityOnboardingController extends GetxController {
   }
 
   String get previewName =>
-      _fullName.value.isEmpty
-          ? 'Your Name'
-          : _fullName.value;
+      _fullName.value.isEmpty ? 'Your Name' : _fullName.value;
 
   String get previewUsername =>
-      _username.value.isEmpty
-          ? '@username'
-          : '@${_username.value}';
+      _username.value.isEmpty ? '@username' : '@${_username.value}';
 
   String get previewRole => selectedRole ?? 'STUDENT';
 
   String get previewCountry =>
-      _country.value.isEmpty
-          ? 'India'
-          : _country.value;
+      _country.value.isEmpty ? 'India' : _country.value;
 
   // ROLE SELECTION
 
@@ -248,8 +146,7 @@ class IdentityOnboardingController extends GetxController {
     _searchQuery.value = query.trim().toLowerCase();
   }
 
-  bool get hasSearchQuery =>
-      _searchQuery.value.isNotEmpty;
+  bool get hasSearchQuery => _searchQuery.value.isNotEmpty;
 
   Map<String, List<String>> get filteredSkillCategories {
     final query = _searchQuery.value;
@@ -264,10 +161,8 @@ class IdentityOnboardingController extends GetxController {
       final matches = entry.key.toLowerCase().contains(query)
           ? entry.value
           : entry.value
-          .where(
-            (skill) => skill.toLowerCase().contains(query),
-      )
-          .toList();
+                .where((skill) => skill.toLowerCase().contains(query))
+                .toList();
 
       if (matches.isNotEmpty) {
         result[entry.key] = matches;
@@ -310,7 +205,7 @@ class IdentityOnboardingController extends GetxController {
     }
   }
 
-  Set<String> get activeSkills => _activeSkillSet.value;
+  Set<String> get activeSkills => _activeSkillSet.toSet();
 
   void toggleSkill(String skill, bool selected) {
     if (isBusy) return;
@@ -332,9 +227,7 @@ class IdentityOnboardingController extends GetxController {
     _isPickingImage.value = true;
 
     try {
-      final image = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-      );
+      final image = await _imagePicker.pickImage(source: ImageSource.gallery);
 
       if (isClosed || image == null) return;
 
@@ -344,21 +237,15 @@ class IdentityOnboardingController extends GetxController {
           error.code == 'photo_access_restricted') {
         _showError(
           'Photo access is unavailable. '
-              'Check your device permissions and try again.',
+          'Check your device permissions and try again.',
         );
       } else {
-        _showError(
-          'Could not open your photo gallery. Please try again.',
-        );
+        _showError('Could not open your photo gallery. Please try again.');
       }
     } catch (error) {
-      debugPrint(
-        'Photo selection failed: ${error.runtimeType}',
-      );
+      debugPrint('Photo selection failed: ${error.runtimeType}');
 
-      _showError(
-        'Could not select the photo. Please try again.',
-      );
+      _showError('Could not select the photo. Please try again.');
     } finally {
       if (!isClosed) {
         _isPickingImage.value = false;
@@ -417,9 +304,7 @@ class IdentityOnboardingController extends GetxController {
 
     if (currentStep == 1) {
       if (curiousSkills.length < 3) {
-        _showError(
-          'Select at least 3 skills you are curious about.',
-        );
+        _showError('Select at least 3 skills you are curious about.');
 
         return;
       }
@@ -444,10 +329,27 @@ class IdentityOnboardingController extends GetxController {
       operation: () async {
         await _authApi.setCompletedOnboarding();
       },
-      failureMessage:
-      'Could not complete your setup. Please try again.',
+      failureMessage: 'Could not complete your setup. Please try again.',
       onSuccess: () {
-        Get.offAllNamed(AppRoutes.navigation);
+        Get.offAllNamed(
+          AppRoutes.navigation,
+          arguments: ProfileData(
+            name: fullNameController.text.trim(),
+            username: usernameController.text.trim().replaceFirst(
+              RegExp(r'^@+'),
+              '',
+            ),
+            role: selectedRole!,
+            country: countryController.text.trim(),
+            age: selectedAgeRange,
+            bio: bioController.text.trim(),
+            photo: profileImage == null ? null : FileImage(profileImage!),
+            curious: curiousSkills.toList(),
+            canDo: canDoSkills.toList(),
+            learning: learningSkills.toList(),
+            improve: improveSkills.toList(),
+          ),
+        );
       },
     );
   }
@@ -460,13 +362,9 @@ class IdentityOnboardingController extends GetxController {
       operation: () async {
         await _authApi.logout();
       },
-      failureMessage:
-      'Could not log out. Please try again.',
+      failureMessage: 'Could not log out. Please try again.',
       onSuccess: () {
-        Get.offAllNamed(
-          '/auth',
-          arguments: {'isLogin': true},
-        );
+        Get.offAllNamed('/auth', arguments: {'isLogin': true});
       },
     );
   }
@@ -491,16 +389,12 @@ class IdentityOnboardingController extends GetxController {
     } on SocketException {
       _showError(
         'Could not connect. '
-            'Check your internet connection and try again.',
+        'Check your internet connection and try again.',
       );
     } on TimeoutException {
-      _showError(
-        'The request took too long. Please try again.',
-      );
+      _showError('The request took too long. Please try again.');
     } catch (error) {
-      debugPrint(
-        'Onboarding request failed: ${error.runtimeType}',
-      );
+      debugPrint('Onboarding request failed: ${error.runtimeType}');
 
       _showError(failureMessage);
     } finally {

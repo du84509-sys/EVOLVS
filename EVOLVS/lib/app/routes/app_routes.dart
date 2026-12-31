@@ -1,4 +1,5 @@
 abstract class AppRoutes {
+  static const editProfile = '/edit-profile';
   static const landing = '/landing';
   static const auth = '/auth';
   static const onboarding = '/onboarding';

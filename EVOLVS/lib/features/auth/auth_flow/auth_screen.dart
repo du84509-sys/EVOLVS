@@ -576,127 +576,41 @@ class AuthScreen extends GetView<AuthController> {
   // SOCIAL BUTTONS
 
   Widget _buildSocialButtons() {
-    return Row(
-      children: [
-        Expanded(
-          child: SizedBox(
-            height: 52,
-            child: OutlinedButton(
-              onPressed: controller.isLoading
-                  ? null
-                  : controller.signInWithGoogle,
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 4,
-                ),
-                side: const BorderSide(
-                  color: Color(0xFFE0E0E5),
-                  width: 1.3,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+    Widget button(String label, Widget icon, VoidCallback action, {bool selected = false}) {
+      return Expanded(
+        child: SizedBox(
+          height: 52,
+          child: OutlinedButton(
+            onPressed: controller.isLoading ? null : action,
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              side: BorderSide(
+                color: selected ? _deepPurple : const Color(0xFFE0E0E5),
+                width: selected ? 1.8 : 1.3,
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.08),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'G',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF4285F4),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(width: 4),
-
-                  Flexible(
-                    child: Text(
-                      'Google',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        color: _black,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              icon,
+              const SizedBox(width: 7),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown,
+                child: Text(label, style: GoogleFonts.inter(
+                  color: _black, fontSize: 12, fontWeight: FontWeight.w800,
+                )),
+              )),
+            ]),
           ),
         ),
+      );
+    }
 
-        const SizedBox(width: 10),
-
-        Expanded(
-          child: SizedBox(
-            height: 52,
-            child: OutlinedButton(
-              onPressed: controller.isLoading
-                  ? null
-                  : controller.selectEmailOtp,
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(
-                  color: controller.mode == AuthMode.emailOtp
-                      ? _deepPurple
-                      : const Color(0xFFE0E0E5),
-                  width: controller.mode == AuthMode.emailOtp
-                      ? 1.8
-                      : 1.3,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.mail_outline,
-                    color: Color(0xFF55555D),
-                    size: 22,
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  Text(
-                    'Email OTP',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                      color: _black,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+    return Row(children: [
+      button('Google', Image.asset('assets/icon/google.png', width: 21, height: 21, excludeFromSemantics: true),
+        controller.signInWithGoogle),
+      const SizedBox(width: 10),
+      button('Email OTP', const Icon(Icons.mail_outline_rounded, size: 22, color: Color(0xFF55555D)),
+        controller.selectEmailOtp, selected: controller.mode == AuthMode.emailOtp),
+    ]);
   }
 
   // BOTTOM LOGIN / REGISTER TEXT

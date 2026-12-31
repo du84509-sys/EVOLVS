@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/app_shared.dart';
+import '../../../core/widgets/country_field.dart';
 import 'identity_onboarding_controller.dart';
 
 class IdentityOnboardingScreen
@@ -408,9 +409,9 @@ class IdentityOnboardingScreen
 
         const SizedBox(height: 6),
 
-        _buildInputField(
-          controller.countryController,
-          'Select your country',
+        CountryField(
+          controller: controller.countryController,
+          enabled: !controller.isBusy,
         ),
 
         const SizedBox(height: 16),

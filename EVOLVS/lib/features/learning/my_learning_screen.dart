@@ -5,9 +5,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/app_shared.dart';
-import '../discover/discover_binding.dart';
-import '../discover/discover_screen.dart';
-import '../profile/profile_screen.dart';
+import '../navigation/glass_navigation_bar.dart';
 import 'my_learning_controller.dart';
 
 class MyLearningScreen extends GetView<MyLearningController> {
@@ -18,18 +16,14 @@ class MyLearningScreen extends GetView<MyLearningController> {
     return Obx(
       () => Scaffold(
         backgroundColor: const Color(0xFFF9FAFC),
-        body: SafeArea(child: _buildCurrentBody()),
-        bottomNavigationBar: _buildBottomNav(),
+        extendBody: true,
+        body: SafeArea(child: _buildLearningDashboard()),
+        bottomNavigationBar: GlassNavigationBar(
+          currentIndex: 0,
+          onSelect: controller.selectNav,
+        ),
       ),
     );
-  }
-
-  Widget _buildCurrentBody() {
-    return switch (controller.currentNavIndex.value) {
-      1 => const DiscoverScreen(tag: DiscoverBinding.learningTag),
-      3 => const ProfileScreen(),
-      _ => _buildLearningDashboard(),
-    };
   }
 
   Widget _buildLearningDashboard() {
@@ -113,22 +107,8 @@ class MyLearningScreen extends GetView<MyLearningController> {
           ),
         ),
         const SizedBox(width: 10),
-        Container(
-          height: 46,
-          width: 46,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(23),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
-          child: const Icon(
-            Icons.notifications_none_outlined,
-            color: Color(0xFF1F2937),
-          ),
-        ),
-        const SizedBox(width: 10),
         GestureDetector(
-          onTap: () => controller.selectNav(3),
+          onTap: () => controller.selectNav(2),
           child: buildSafeAvatar(
             'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
             radius: 23,
@@ -735,82 +715,6 @@ class MyLearningScreen extends GetView<MyLearningController> {
     );
   }
 
-  // Bottom navigation
-
-  Widget _buildBottomNav() {
-    final currentIndex = controller.currentNavIndex.value;
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildNavItem(
-              currentIndex == 0 ? Icons.home_rounded : Icons.home_outlined,
-              'Home',
-              currentIndex == 0,
-              onTap: () => Get.back(),
-            ),
-            _buildNavItem(
-              currentIndex == 1 ? Icons.explore : Icons.explore_outlined,
-              'Discover',
-              currentIndex == 1,
-              onTap: () => controller.selectNav(1),
-            ),
-            _buildNavItem(
-              currentIndex == 2
-                  ? Icons.menu_book_rounded
-                  : Icons.menu_book_outlined,
-              'My Learning',
-              currentIndex == 2,
-              onTap: () => controller.selectNav(2),
-            ),
-            _buildNavItem(
-              currentIndex == 3 ? Icons.person_rounded : Icons.person_outline,
-              'Profile',
-              currentIndex == 3,
-              onTap: () => controller.selectNav(3),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(
-    IconData icon,
-    String label,
-    bool isSelected, {
-    VoidCallback? onTap,
-  }) {
-    final color = isSelected
-        ? const Color(0xFFA855F7)
-        : const Color(0xFF9CA3AF);
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: GoogleFonts.inter(
-              color: color,
-              fontSize: 11,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Draws the skill interest chart.
