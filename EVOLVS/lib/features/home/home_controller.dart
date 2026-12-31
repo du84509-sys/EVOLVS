@@ -1,13 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/app_shared.dart';
 
 class HomeController extends GetxController {
-  final captionController = TextEditingController();
-  final charCount = 0.obs;
-  final selectedMediaType = 'photo'.obs;
-
   final posts = <PostItem>[
     PostItem(
       authorName: "Tirth Nagani",
@@ -39,34 +34,6 @@ class HomeController extends GetxController {
     ),
   ].obs;
 
-  void updateCaption(String value) => charCount.value = value.length;
-
-  void selectMediaType(String type) => selectedMediaType.value = type;
-
-  bool createPost() {
-    final text = captionController.text.trim();
-    if (text.isEmpty) return false;
-
-    posts.insert(
-      0,
-      PostItem(
-        authorName: "Dhruv Upadhyay",
-        roleDate: "Community Member · Just now",
-        avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
-        tags: ["Python", "UI/UX"],
-        caption: text,
-        imageUrl: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=900",
-        likes: 0,
-        sparks: 0,
-        checks: 0,
-        comments: 0,
-      ),
-    );
-    captionController.clear();
-    charCount.value = 0;
-    return true;
-  }
-
   void toggleConnection(PostItem post) {
     post.isConnected = !post.isConnected;
     posts.refresh();
@@ -76,11 +43,5 @@ class HomeController extends GetxController {
     post.isLiked = !post.isLiked;
     post.likes += post.isLiked ? 1 : -1;
     posts.refresh();
-  }
-
-  @override
-  void onClose() {
-    captionController.dispose();
-    super.onClose();
   }
 }

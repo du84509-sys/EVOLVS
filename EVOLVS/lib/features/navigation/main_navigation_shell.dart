@@ -10,6 +10,8 @@ import '../profile/profile_screen.dart';
 
 import 'navigation_controller.dart';
 import '../../app/routes/app_routes.dart';
+import '../chat/chat_screen.dart';
+import '../profile/widgets/profile_header.dart';
 
 class MainNavigationShell extends StatefulWidget {
   const MainNavigationShell({super.key});
@@ -32,14 +34,21 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
           bottom: false,
           child: Column(
             children: [
-              _buildTopHeader(),
+              if (currentIndex == 2)
+                const ProfileHeader()
+              else
+                _buildTopHeader(),
               Expanded(
                 child: IndexedStack(
                   index: currentIndex,
-                  children: const [
-                    HomeScreen(),
-                    DiscoverScreen(),
-                    ProfileScreen(),
+                  children: [
+                    const HomeScreen(),
+                    const DiscoverScreen(),
+                    const ProfileScreen(),
+                    if (currentIndex == 3)
+                      const ChatScreen()
+                    else
+                      const SizedBox.shrink(),
                   ],
                 ),
               ),
@@ -168,8 +177,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                             ),
                             _buildNavItem(
                               label: 'Chat',
+                              selected: currentIndex == 3,
                               icon: Icons.chat_bubble_outline_rounded,
-                              onTap: () => Get.toNamed(AppRoutes.chat),
+                              onTap: () => controller.changeTab(3),
                             ),
                             _buildNavItem(
                               label: 'Discover',
